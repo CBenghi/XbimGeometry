@@ -35,26 +35,34 @@ namespace Xbim.Geometry.Abstractions.Extensions
             return false;
         }
         /// <summary>
-        /// Sets a value with a key against the tag property
+        /// Gets a keyed value from the <see cref="IModel.Tag"/> dictionary.
+        /// For backward compatibility, querying <c>"ModelGeometryService"</c> falls back to
+        /// <see cref="ModelGeometryServiceRegistry.TryGet(IModel, out IXModelGeometryService?)"/>
+        /// when not present in <see cref="IModel.Tag"/>.
         /// </summary>
         /// <typeparam name="T"></typeparam>
         /// <param name="model"></param>
         /// <param name="key"></param>
         /// <param name="value"></param>
-        /// <returns>returnd false if the tag property is not initialised as a KeyValue pair dictionary or the key has not been set with a value</returns>
+        /// <returns>false if the tag property is not initialised as a KeyValue pair dictionary or the key has not been set with a value</returns>
         public static bool GetTagValue<T>(this IModel model, string key, out T? value)
         {
-            if (model.Tag is not null && model.Tag is IDictionary<string, object> keyValuePairs)
+            if (model.Tag is IDictionary<string, object> keyValuePairs
+                && keyValuePairs.TryGetValue(key, out object val)
+                && val is T typedVal)
             {
-                if (keyValuePairs.TryGetValue(key, out object val))
-                {
-                    if (val is T)
-                    {
-                        value = (T)val;
-                        return true;
-                    }
-                }
+                value = typedVal;
+                return true;
             }
+
+            if (key == "ModelGeometryService"
+                && ModelGeometryServiceRegistry.TryGet(model, out var service)
+                && service is T typedService)
+            {
+                value = typedService;
+                return true;
+            }
+
             value = default;
             return false;
         }

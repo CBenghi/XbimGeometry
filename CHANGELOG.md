@@ -5,9 +5,10 @@ All notable changes to this project should be documented in this file
 ## [Unreleased]
 
 ### Changed
-- **Breaking:** `XbimGeometryEngine` and `ModelGeometryService` no longer store the active `IXModelGeometryService` in `IModel.Tag` under the `"ModelGeometryService"` key ([#594](https://github.com/xBimTeam/XbimGeometry/issues/594)).
-  - `IModel.Tag` is now left untouched for host applications (any object type may be assigned before or after engine creation).
-  - Consuming applications that previously read `"ModelGeometryService"` from `IModel.Tag` (e.g. via `model.GetTagValue<IXModelGeometryService>("ModelGeometryService", out var service)`) should migrate to `ModelGeometryServiceRegistry.TryGet(model, out var service)` (in `Xbim.Geometry.Abstractions`) or use `XbimGeometryEngine.ModelService`.
+- `XbimGeometryEngine` and `ModelGeometryService` no longer store the active `IXModelGeometryService` in `IModel.Tag` under the `"ModelGeometryService"` key; instead it is tracked in `ModelGeometryServiceRegistry` (`ConditionalWeakTable<IModel, IXModelGeometryService>`) ([#594](https://github.com/xBimTeam/XbimGeometry/issues/594)).
+  - `IModel.Tag` is left untouched by default for host applications (any object type may be assigned before or after engine creation) without requiring any opt-in configuration flag.
+  - **Backward compatibility:** `IXModelExtensions.GetTagValue<T>(model, "ModelGeometryService", out var service)` falls back to `ModelGeometryServiceRegistry.TryGet`, so existing callers using `GetTagValue` continue to work without code changes. New code should prefer `ModelGeometryServiceRegistry.TryGet(model, out var service)` or `XbimGeometryEngine.ModelService`.
+  - **Breaking (direct cast only):** Code that bypassed `IXModelExtensions` and directly cast `IModel.Tag` to `IDictionary<string, object>` to read `"ModelGeometryService"` will no longer find the key in `Tag` and should migrate to `ModelGeometryServiceRegistry.TryGet` or `XbimGeometryEngine.ModelService`.
   - `IXModelExtensions` (`AddTagValue`, `GetTagValue`, `RemoveTagValue`) remain available for application use.
   - Legacy V5 lookups when no engine is registered for a model now throw `InvalidOperationException` instead of `Exception("Invalid use of Model.Tag property")`.
 

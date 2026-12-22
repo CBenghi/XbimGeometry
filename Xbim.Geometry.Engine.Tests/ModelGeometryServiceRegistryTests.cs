@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Xbim.Common;
 using Xbim.Common.Step21;
 using Xbim.Geometry.Abstractions;
+using Xbim.Geometry.Abstractions.Extensions;
 using Xbim.Geometry.Engine.Interop;
 using Xbim.Geometry.Engine.Interop.Configuration;
 using Xbim.Ifc;
@@ -208,6 +209,29 @@ namespace Xbim.Geometry.Engine.Tests
             registered.Should().BeSameAs(services[winnerIndex]);
 
             ModelGeometryServiceRegistry.Unregister(model).Should().BeTrue();
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("my tag")]
+        public void GetTagValue_ModelGeometryService_FallsBackToRegistryWithoutAlteringTag(object? initialTag)
+        {
+            using var store = IfcStore.Create(XbimSchemaVersion.Ifc4, XbimStoreType.InMemoryModel);
+            store.Tag = initialTag;
+
+            var options = new GeometryEngineOptions { GeometryEngineVersion = XGeometryEngineVersion.V6 };
+            var engine = new XbimGeometryEngine(store, NullLoggerFactory.Instance, options);
+
+            store.GetTagValue("ModelGeometryService", out IXModelGeometryService? fromStore).Should().BeTrue();
+            store.Model.GetTagValue("ModelGeometryService", out IXModelGeometryService? fromInner).Should().BeTrue();
+            fromStore.Should().BeSameAs(engine.ModelService);
+            fromInner.Should().BeSameAs(engine.ModelService);
+            store.Tag.Should().BeSameAs(initialTag);
+
+            engine.UnregisterModel(store);
+            store.GetTagValue("ModelGeometryService", out IXModelGeometryService? afterUnregister).Should().BeFalse();
+            afterUnregister.Should().BeNull();
+            store.Tag.Should().BeSameAs(initialTag);
         }
 
         [Theory]

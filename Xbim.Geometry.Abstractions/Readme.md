@@ -1,4 +1,4 @@
-﻿# Xbim.Geometry.Abstractions
+# Xbim.Geometry.Abstractions
 
 
 XbimGeometry is part of the [Xbim Toolkit](https://github.com/xBimTeam). 
@@ -12,19 +12,19 @@ primitives, without taking a dependency on the C++/CLI implementation.
 
 ## Model Geometry Service Registry
 
-The geometry engine tracks the active `IXModelGeometryService` per `IModel` via `ModelGeometryServiceRegistry` (backed by a `ConditionalWeakTable<IModel, IXModelGeometryService>`) rather than `IModel.Tag`.
+The geometry engine tracks the active `IXModelGeometryService` per `IModel` via `ModelGeometryServiceRegistry` (backed by a `ConditionalWeakTable<IModel, IXModelGeometryService>`) rather than mutating `IModel.Tag`. This keeps `IModel.Tag` free for host applications by default without requiring an opt-in configuration flag.
 
-> **Breaking change:** `"ModelGeometryService"` is no longer stored in `IModel.Tag`. If your application previously retrieved the service via `model.GetTagValue<IXModelGeometryService>("ModelGeometryService", out var service)`, replace it with:
->
-> ```csharp
-> using Xbim.Geometry.Abstractions;
->
-> if (ModelGeometryServiceRegistry.TryGet(model, out var service))
-> {
->     // Use service
-> }
-> ```
->
-> `ModelGeometryServiceRegistry` automatically unwraps `IfcStore` to its underlying `IModel` and does not prevent models from being garbage collected.
+```csharp
+using Xbim.Geometry.Abstractions;
+
+if (ModelGeometryServiceRegistry.TryGet(model, out var service))
+{
+    // Use service
+}
+```
+
+- **Backward compatibility:** For existing callers using `IXModelExtensions.GetTagValue<IXModelGeometryService>("ModelGeometryService", out var service)`, `GetTagValue` transparently falls back to `ModelGeometryServiceRegistry.TryGet` so no code changes are required. Prefer `ModelGeometryServiceRegistry.TryGet` (or `XbimGeometryEngine.ModelService`) in new code.
+- **Direct `IModel.Tag` casts:** Code that bypassed `IXModelExtensions` and cast `model.Tag` directly to `IDictionary<string, object>` to read `"ModelGeometryService"` must migrate to `ModelGeometryServiceRegistry.TryGet`.
+- `ModelGeometryServiceRegistry` automatically unwraps `IfcStore` to its underlying `IModel` and does not prevent models from being garbage collected.
 
 
