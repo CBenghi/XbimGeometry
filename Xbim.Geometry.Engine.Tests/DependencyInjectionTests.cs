@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xbim.Common.Configuration;
@@ -147,12 +147,13 @@ namespace Xbim.Geometry.Engine.Tests
 
             // Act 
             engine.RegisterModel(model);
-            model.Tag.Should().BeOfType(typeof(Dictionary<string, object>));
-            model.GetTagValue("ModelGeometryService", out IXModelGeometryService? service).Should().BeTrue();
+            model.Tag.Should().BeNull();
+            ModelGeometryServiceRegistry.TryGet(model, out IXModelGeometryService? service).Should().BeTrue();
             service.Should().NotBeNull();
 
             engine.UnregisterModel(model);
-            model.GetTagValue("ModelGeometryService", out service).Should().BeFalse();
+            model.Tag.Should().BeNull();
+            ModelGeometryServiceRegistry.TryGet(model, out service).Should().BeFalse();
             // TODO: should the inner engine instance be freed?   
         }
 

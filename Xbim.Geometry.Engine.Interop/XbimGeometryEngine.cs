@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System;
@@ -28,7 +28,6 @@ namespace Xbim.Geometry.Engine.Interop
     /// </remarks>
     public class XbimGeometryEngine : IXbimManagedGeometryEngine
     {
-        private const string ModelGeometryServiceKey = "ModelGeometryService";
         private IXbimGeometryEngine _engine;
         private readonly IXbimGeometryServicesFactory factory;
         private readonly ILogger _logger;
@@ -149,8 +148,12 @@ namespace Xbim.Geometry.Engine.Interop
             {
                 throw new Exception("Failed to create Geometry Engine");
             }
-            EnsureModelTagged(model);
 
+            var modelService = factory.GeometryConverterFactory.GetUnderlyingModelGeometryService(_engine);
+            if (modelService != null)
+            {
+                ModelGeometryServiceRegistry.TryRegister(model, modelService);
+            }
         }
 
         /// <summary>
@@ -160,38 +163,8 @@ namespace Xbim.Geometry.Engine.Interop
         
         public void UnregisterModel(IModel model)
         {
-            IModel underlyingModel = GetModel(model);
-            
             // TODO: Should we be releasing resources?
-            underlyingModel.RemoveTagValue(ModelGeometryServiceKey);
-        }
-
-        private bool EnsureModelTagged(IModel model)
-        {
-            bool result = true;
-            IModel underlyingModel = GetModel(model);
-            if (underlyingModel.GetTagValue<IXModelGeometryService>(ModelGeometryServiceKey, out _) == false)
-            {
-                result = underlyingModel.AddTagValue(ModelGeometryServiceKey, factory.GeometryConverterFactory.GetUnderlyingModelGeometryService(_engine));
-            }
-            if (!result)
-            {
-                _logger.LogError("Model.Tag should be null or a Dictionary<string, object>");
-                throw new XbimGeometryException("Failed to initialise Model with the Geometry Engine.\n\n IModel.Tag is expected to be null or a Dictionary<string, object>");
-            }
-
-            return result;
-        }
-
-        private static IModel GetModel(IModel model)
-        {
-            IModel underlyingModel = model;
-            if (model is IfcStore ifcStore) //special case for stores which wrap the internal model
-            {
-                underlyingModel = ifcStore.Model; ;
-            }
-
-            return underlyingModel;
+            ModelGeometryServiceRegistry.Unregister(model);
         }
 
 

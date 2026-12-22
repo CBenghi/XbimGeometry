@@ -62,7 +62,7 @@ namespace Xbim
 			{
 				model = iModel;
 				precisionSquared = model->ModelFactors->Precision * model->ModelFactors->Precision;
-				Xbim::Geometry::Abstractions::Extensions::IXModelExtensions::AddTagValue(model,"ModelGeometryService", this); //support for legacy engine lookup
+				ModelGeometryServiceRegistry::TryRegister(model, this); //support for legacy engine lookup
 
 				minAreaM2 = std::pow(0.002, 2) * std::pow(model->ModelFactors->OneMeter, 2)/*2 mm x 2mm*/;
 
@@ -141,11 +141,13 @@ namespace Xbim
 
 			ModelGeometryService^ ModelGeometryService::GetModelService(IModel^ model)
 			{
-				ModelGeometryService^ service;
-				if (!Xbim::Geometry::Abstractions::Extensions::IXModelExtensions::GetTagValue<ModelGeometryService^>(model, "ModelGeometryService", service))
-					throw gcnew System::Exception("Invalid use of Model.Tag property");
-				else
-					return service;
+				IXModelGeometryService^ service = nullptr;
+				if (!ModelGeometryServiceRegistry::TryGet(model, service))
+					throw gcnew System::InvalidOperationException("No geometry engine is registered for the model.");
+				ModelGeometryService^ modelService = dynamic_cast<ModelGeometryService^>(service);
+				if (modelService == nullptr)
+					throw gcnew System::InvalidOperationException("The geometry service registered for the model is not a ModelGeometryService.");
+				return modelService;
 			}
 
 			ModelPlacementBuilder^ ModelGeometryService::GetModelPlacementBuilder()

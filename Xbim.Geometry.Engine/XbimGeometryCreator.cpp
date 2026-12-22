@@ -102,7 +102,6 @@ namespace Xbim
 			_loggerScope = _logger->BeginScope(scope);
 			
 			_modelService = gcnew ModelGeometryService(model, loggerFactory);
-			Xbim::Geometry::Abstractions::Extensions::IXModelExtensions::AddTagValue(model, "ModelGeometryService", _modelService);
 		}
 
 
