@@ -2,6 +2,18 @@
 
 All notable changes to this project should be documented in this file
 
+## [Unreleased]
+
+### Changed
+- **Breaking:** `XbimGeometryEngine` and `ModelGeometryService` no longer store the active `IXModelGeometryService` in `IModel.Tag` under the `"ModelGeometryService"` key ([#594](https://github.com/xBimTeam/XbimGeometry/issues/594)).
+  - `IModel.Tag` is now left untouched for host applications (any object type may be assigned before or after engine creation).
+  - Consuming applications that previously read `"ModelGeometryService"` from `IModel.Tag` (e.g. via `model.GetTagValue<IXModelGeometryService>("ModelGeometryService", out var service)`) should migrate to `ModelGeometryServiceRegistry.TryGet(model, out var service)` (in `Xbim.Geometry.Abstractions`) or use `XbimGeometryEngine.ModelService`.
+  - `IXModelExtensions` (`AddTagValue`, `GetTagValue`, `RemoveTagValue`) remain available for application use.
+  - Legacy V5 lookups when no engine is registered for a model now throw `InvalidOperationException` instead of `Exception("Invalid use of Model.Tag property")`.
+
+### Fixed
+- Geometry engine no longer throws `XbimGeometryException` when `IModel.Tag` is already in use, nor breaks V5 meshing when `IModel.Tag` is overwritten after engine creation ([#594](https://github.com/xBimTeam/XbimGeometry/issues/594)).
+
 ## [v5.1.239] 2019-06-03
 
 Candidate release for 5.1
