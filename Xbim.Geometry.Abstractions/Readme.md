@@ -23,7 +23,8 @@ if (ModelGeometryServiceRegistry.TryGet(model, out var service))
 }
 ```
 
-- **Backward compatibility:** For existing callers using `IXModelExtensions.GetTagValue<IXModelGeometryService>("ModelGeometryService", out var service)`, `GetTagValue` transparently falls back to `ModelGeometryServiceRegistry.TryGet` so no code changes are required. Prefer `ModelGeometryServiceRegistry.TryGet` (or `XbimGeometryEngine.ModelService`) in new code.
+- **Backward compatibility:** For existing callers using `IXModelExtensions.GetTagValue<IXModelGeometryService>("ModelGeometryService", out var service)`, `GetTagValue` transparently falls back to `ModelGeometryServiceRegistry.TryGet` so no code changes are required. A value stored in `Tag` under that key is still returned first. Prefer `ModelGeometryServiceRegistry.TryGet` (or `XbimGeometryEngine.ModelService`) in new code.
+- **Writing or removing the key:** `AddTagValue` and `RemoveTagValue` with `"ModelGeometryService"` no longer affect the engine. They neither change the service it uses nor unregister it; use `XbimGeometryEngine.UnregisterModel` to unregister.
 - **Direct `IModel.Tag` casts:** Code that bypassed `IXModelExtensions` and cast `model.Tag` directly to `IDictionary<string, object>` to read `"ModelGeometryService"` must migrate to `ModelGeometryServiceRegistry.TryGet`.
 - `ModelGeometryServiceRegistry` automatically unwraps `IfcStore` to its underlying `IModel` and does not prevent models from being garbage collected.
 
